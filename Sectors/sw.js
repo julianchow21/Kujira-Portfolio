@@ -1,10 +1,10 @@
 /* Sectors service worker: caches the app shell so the Dock app opens offline with the last saved snapshot.
    Market data is cross-origin and never touched here. CACHE_NAME must equal "kjr-sectors-" + APP_VERSION in index.html. */
-const CACHE_NAME = "kjr-sectors-0.1";
+const CACHE_NAME = "kjr-sectors-0.2";
 const CORE_ASSETS = [
   "./",
   "./index.html",
-  "./sectors-core.js?v=0.1-1209",
+  "./sectors-core.js?v=0.2-1209",
   "./manifest.webmanifest",
   "../Portfolio/Worker/whale-icon.png",
 ];

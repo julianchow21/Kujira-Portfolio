@@ -347,11 +347,11 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
   </form>
 </dialog>
 
-<script src="sectors-core.js?v=0.1-1209"></script>
+<script src="sectors-core.js?v=0.2-1209"></script>
 <script>
 "use strict";
-const APP_VERSION = "0.1";
-const APP_DISPLAY_VERSION = "v0.1 (09 Dec)";
+const APP_VERSION = "0.2";
+const APP_DISPLAY_VERSION = "v0.2 (09 Dec)";
 const C = window.SectorsCore;
 const CFG_KEY = "kjr_sectors_cfg", SNAP_KEY = "kjr_sectors_snap";
 const YF = "https://query1.finance.yahoo.com";
@@ -390,7 +390,7 @@ function activeMode() { return cfg.mode === "auto" ? (workerUrl() ? "worker" : "
 
 let cfg = loadCfg();
 let snap = loadSnap();
-let loading = false, progress = { done: 0, total: 0 }, lastError = "";
+let loading = false, queued = false, progress = { done: 0, total: 0 }, lastError = "";
 let sort = { key: "ratio", dir: -1 };
 const expanded = new Set();
 
@@ -441,7 +441,8 @@ async function pool(items, n, fn) {
 }
 // Keeps the last good copy of any symbol that fails, so one bad fetch never blanks a row. Failures are listed in the notice.
 async function refresh() {
-  if (loading) return;
+  // A refresh asked for mid-run (a new source saved in Settings) runs again once this one ends, so the new source is never ignored.
+  if (loading) { queued = true; return; }
   const mode = activeMode();
   if (mode === "worker" && !workerUrl()) { lastError = "Worker mode is on but no Worker URL is set. Add one in Settings."; render(); return; }
   loading = true; lastError = "";
@@ -450,7 +451,9 @@ async function refresh() {
   setBusy(true); render();
   if (mode === "public" && !(await pickPublic())) {
     lastError = "The public proxies are all down right now. Set your Cloudflare Worker URL in Settings for reliable data.";
-    loading = false; setBusy(false); render(); return;
+    loading = false; setBusy(false); render();
+    if (queued) { queued = false; refresh(); }
+    return;
   }
   const fresh = {}, failed = [];
   await pool(syms, mode === "public" ? 3 : 6, async sym => {
@@ -469,6 +472,7 @@ async function refresh() {
     if (!saveSnap(snap)) lastError = "Loaded, but the browser would not save a copy for offline use.";
   }
   loading = false; setBusy(false); render();
+  if (queued) { queued = false; refresh(); }
 }
 function modeName(m) { return { worker: "the Cloudflare Worker", public: "the public proxies", direct: "Yahoo directly" }[m] || m; }
 
