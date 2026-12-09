@@ -1,0 +1,13 @@
+{
+  "name": "Kujira Sectors",
+  "short_name": "Sectors",
+  "description": "Kujira Sectors, where money is moving across US stock market sectors",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "background_color": "#131722",
+  "theme_color": "#0E111A",
+  "icons": [
+    { "src": "../Portfolio/Worker/whale-icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

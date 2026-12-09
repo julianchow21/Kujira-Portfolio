@@ -1,6 +1,6 @@
 # Portfolio monorepo
 
-Monorepo of 3 static SPAs hosted on GitHub Pages. No framework, no bundler, no build step. Open any `.html` directly or serve from repo root.
+Monorepo of 4 static SPAs hosted on GitHub Pages. No framework, no bundler, no build step. Open any `.html` directly or serve from repo root.
 
 > Master rules also apply from `~/.assistant-control/AGENTS.md` (Julian's identity, formatting, workflow, skills, GitHub push, file naming, files and hygiene, version badge, UI quality standard). That file loads separately and is not duplicated here. This file covers repo-specific architecture, commands, constraints, and gotchas no agent could infer from filenames alone.
 
@@ -20,6 +20,7 @@ Monorepo of 3 static SPAs hosted on GitHub Pages. No framework, no bundler, no b
 | **Portfolio/** | `index.html` | `Worker/app.js` (app logic), `Worker/kjr-core.js` (pure), `Worker/kjr-sortable.js` (drag sort) | Google Apps Script (`Worker/apps-script.gs`) |
 | **Trading/** | `index.html` (all in one) | - | Cloudflare Worker (`Trading/Worker/`) for Yahoo proxy |
 | **Forex/** | `index.html` (all in one) | `lib/kjr-format.js`, `lib/kjr-calendar.js` (vendored shared engines), `schema.sql` (Supabase) | Supabase (Phase 2) |
+| **Sectors/** | `index.html` | `sectors-core.js` (pure maths, tested in Node) | Trading's Cloudflare Worker for Yahoo daily bars |
 
 Every app has its own `CLAUDE.md` with architecture notes, gotchas, and design tokens. **Read the app's CLAUDE.md before modifying it.**
 

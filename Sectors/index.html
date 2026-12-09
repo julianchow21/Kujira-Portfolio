@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- CSP: connect-src lists every data path used. Yahoo direct, the public CORS-proxy fallbacks (same list as Trading)
+     and *.workers.dev for the Cloudflare Worker (Trading's Yahoo Worker). A Worker on a custom domain needs adding here. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://query1.finance.yahoo.com https://api.allorigins.win https://api.codetabs.com https://thingproxy.freeboard.io https://*.workers.dev">
+<meta name="theme-color" content="#0E111A">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="../Portfolio/Worker/whale-icon.png">
+<link rel="apple-touch-icon" href="../Portfolio/Worker/whale-icon.png">
+<title>Kujira Sectors</title>
+<style>
+:root{
+  --bg:#131722;--bg2:#1e222d;--bg3:#2a2e39;--bg4:#363a45;
+  --border:#2a2e39;--border2:#363a45;
+  --text:#d1d4dc;--text2:#868994;--text3:#808a97;
+  --red:#ef5350;--red-soft:#2a1515;--red-border:#3d2222;
+  --green:#26a69a;--green-soft:#0d2220;--green-border:#163530;
+  --blue:#29B6F6;--amber:#FF9800;--amber-soft:#2a1900;--amber-border:#3a2800;
+  --accent:#2962FF;--accent-soft:#0c1a3d;--accent-border:#162a52;
+  --radius:6px;--radius-lg:8px;
+  --sidebar:#0E111A;--sidebar-dim:var(--text2);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{color-scheme:dark}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:14px;line-height:20px;-webkit-font-smoothing:antialiased}
+button,input,select{font-family:inherit;font-size:inherit;color:inherit}
+.num{font-variant-numeric:tabular-nums}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* Shell, same structure as Trading: .shell > .sidebar + .content-col */
+.shell{display:grid;grid-template-columns:224px minmax(0,1fr);min-height:100vh;min-height:100dvh}
+.content-col{min-width:0;padding-bottom:48px}
+.sidebar{position:sticky;top:0;align-self:start;height:100vh;height:100dvh;display:flex;flex-direction:column;padding:14px 12px 12px;background:var(--sidebar);border-right:1px solid var(--border)}
+.ws-btn:focus-visible,.side-item:focus-visible,.menu-item:focus-visible,.btn:focus-visible,.seg button:focus-visible,.iconbtn:focus-visible,.chip:focus-visible,.bar-row:focus-visible,.th-btn:focus-visible,.exp:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+.ws{flex:none}
+.ws-btn{display:flex;align-items:center;gap:10px;width:100%;padding:6px 8px;border:0;border-radius:var(--radius);background:none;color:var(--text);text-align:left;cursor:pointer}
+.ws-btn[aria-expanded="true"]{background:color-mix(in srgb,var(--text) 7%,transparent)}
+@media (hover:hover){.ws-btn:hover{background:color-mix(in srgb,var(--text) 7%,transparent)}.ws-btn:hover .ws-sub{color:var(--text)}}
+.ws-mark{width:32px;height:32px;flex:none;border-radius:9px;background:var(--accent-soft);object-fit:contain;padding:2px}
+.ws-text{display:flex;flex-direction:column;min-width:0}
+.ws-name{font-size:14px;line-height:18px;font-weight:700;letter-spacing:.02em}
+.ws-sub{display:flex;align-items:center;gap:4px;font-size:12px;line-height:16px;font-weight:500;color:var(--sidebar-dim)}
+.ws-caret{width:11px;height:11px;flex:none;transition:transform .15s ease-out}
+.ws-btn[aria-expanded="true"] .ws-caret{transform:rotate(180deg)}
+.side-nav{flex:1 1 auto;min-height:0;margin:4px -4px 0;padding:0 4px 8px;overflow-y:auto}
+.side-label{padding:12px 10px 6px;font-size:11px;line-height:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--sidebar-dim)}
+.side-list{list-style:none;display:grid;gap:2px}
+.side-item{display:flex;align-items:center;gap:10px;width:100%;min-height:34px;padding:6px 10px;border:0;border-radius:var(--radius);background:none;color:var(--text2);font-size:14px;line-height:20px;font-weight:500;text-align:left;text-decoration:none;cursor:pointer}
+.side-item svg{width:16px;height:16px;flex:none}
+@media (hover:hover){.side-item:hover{background:color-mix(in srgb,var(--text) 6%,transparent);color:var(--text)}}
+.side-item.active{background:var(--accent-soft);color:var(--text);font-weight:700;box-shadow:inset 3px 0 0 var(--accent)}
+.side-item.active svg{color:var(--accent)}
+.side-foot{flex:none;display:grid;gap:2px;margin-top:6px;padding-top:8px;border-top:1px solid var(--border)}
+.side-status{display:flex;align-items:flex-start;gap:10px;padding:8px 10px;font-size:13px;line-height:18px;font-weight:600;color:var(--sidebar-dim)}
+.side-dot{width:8px;height:8px;margin:5px 4px 0;border-radius:50%;background:var(--text3);flex:none}
+.side-status[data-state="open"] .side-dot{background:var(--green)}
+.side-status[data-state="stale"] .side-dot{background:var(--amber)}
+.side-status-sub{display:block;font-weight:500}
+.side-version{padding:2px 10px 0;font-size:12px;line-height:16px;color:var(--sidebar-dim)}
+.menu-wrap{position:relative}
+.shell-menu{position:absolute;z-index:110;top:calc(100% + 6px);left:0;right:0;display:flex;flex-direction:column;gap:1px;padding:6px;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius-lg);box-shadow:0 8px 24px rgba(0,0,0,.6)}
+.shell-menu[hidden]{display:none}
+.ws-menu-m{right:auto;min-width:200px}
+.menu-item{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:36px;padding:8px 10px;border-radius:var(--radius);color:var(--text);font-size:13px;font-weight:500;text-decoration:none}
+@media (hover:hover){.menu-item:hover{background:color-mix(in srgb,var(--text) 8%,transparent)}}
+.menu-item[aria-current="page"]{font-weight:700}
+.menu-check{width:14px;height:14px;flex:none}
+
+/* Top bar */
+.topbar{position:sticky;top:0;z-index:100;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:12px 24px;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--border)}
+.tb-head{display:flex;align-items:center;gap:10px;flex:1 1 240px;min-width:0}
+.tb-title{font-size:17px;line-height:22px;font-weight:700}
+.tb-sub{font-size:12px;line-height:16px;color:var(--text2);overflow-wrap:anywhere}
+.tb-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.ws-m{display:none}
+.seg{display:inline-flex;padding:2px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius)}
+.seg button{min-height:30px;padding:4px 10px;border:0;border-radius:4px;background:none;color:var(--text2);font-size:13px;font-weight:600;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--bg4);color:var(--text)}
+@media (hover:hover){.seg button:hover{color:var(--text)}}
+.btn{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:6px 12px;border:1px solid var(--border2);border-radius:var(--radius);background:var(--bg3);color:var(--text);font-size:13px;font-weight:600;cursor:pointer}
+.btn svg{width:15px;height:15px}
+.btn[disabled]{opacity:.6;cursor:progress}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+@media (hover:hover){.btn:hover:not([disabled]){background:var(--bg4)}.btn.primary:hover{background:#1e53e5}}
+.iconbtn{display:inline-grid;place-items:center;width:34px;height:34px;border:1px solid var(--border2);border-radius:var(--radius);background:var(--bg3);cursor:pointer}
+.iconbtn svg{width:16px;height:16px}
+.spin{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Content */
+.wrap{max-width:1240px;margin:0 auto;padding:20px 24px;display:grid;gap:16px}
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:16px 18px;min-width:0}
+.card[tabindex="-1"]{scroll-margin-top:76px}
+.card[tabindex="-1"]:focus{outline:none}
+.card-h{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px;margin-bottom:12px}
+.card-t{font-size:15px;line-height:20px;font-weight:700}
+.card-s{font-size:12px;line-height:16px;color:var(--text2)}
+.notice{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:var(--radius);border:1px solid var(--amber-border);background:var(--amber-soft);font-size:13px}
+.notice svg{width:16px;height:16px;flex:none;margin-top:2px;color:var(--amber)}
+.notice[hidden]{display:none}
+
+/* Overview */
+.hero{font-size:22px;line-height:30px;font-weight:700;letter-spacing:-.01em;overflow-wrap:anywhere}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-top:14px}
+.tile{padding:10px 12px;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius)}
+.tile-l{font-size:12px;line-height:16px;color:var(--text2)}
+.tile-v{margin-top:2px;font-size:18px;line-height:24px;font-weight:700}
+.tile-s{font-size:12px;line-height:16px;color:var(--text2)}
+
+/* Flow groups board */
+.board{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:10px}
+.col{display:flex;flex-direction:column;gap:6px;min-width:0;padding:10px;border-radius:var(--radius);background:var(--bg);border:1px solid var(--border)}
+.col-h{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700}
+.col-h svg{width:16px;height:16px;flex:none}
+.col-n{margin-left:auto;font-size:12px;color:var(--text2);font-weight:600}
+.col-hint{font-size:12px;line-height:16px;color:var(--text2);margin-bottom:4px}
+.col[data-g="strong-in"]{border-color:var(--green-border);background:color-mix(in srgb,var(--green) 10%,var(--bg))}
+.col[data-g="in"]{border-color:var(--green-border)}
+.col[data-g="out"]{border-color:var(--red-border)}
+.col[data-g="strong-out"]{border-color:var(--red-border);background:color-mix(in srgb,var(--red) 10%,var(--bg))}
+.col[data-g$="in"] .col-h svg{color:var(--green)}
+.col[data-g$="out"] .col-h svg{color:var(--red)}
+.col[data-g="mixed"] .col-h svg{color:var(--text2)}
+.chip{display:block;width:100%;padding:8px 10px;border:1px solid var(--border2);border-radius:var(--radius);background:var(--bg2);text-align:left;cursor:default}
+.chip-n{display:block;font-size:13px;line-height:18px;font-weight:600;overflow-wrap:break-word;hyphens:auto}
+.chip-m{display:block;font-size:12px;line-height:16px;color:var(--text2)}
+.empty-col{font-size:12px;color:var(--text3);padding:6px 2px}
+
+/* Net flow bars: diverging around a centre zero line */
+.bars{display:grid;gap:2px}
+.bar-row{display:grid;grid-template-columns:minmax(120px,190px) minmax(0,1fr) 84px;align-items:center;gap:10px;min-height:28px;padding:2px 4px;border-radius:4px}
+@media (hover:hover){.bar-row:hover{background:var(--bg3)}}
+.bar-l{font-size:13px;line-height:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar-l small{color:var(--text2);font-size:11px;margin-left:4px}
+.bar-track{position:relative;height:18px}
+.bar-track::before{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--border2)}
+.bar{position:absolute;top:2px;height:14px}
+.bar.pos{left:50%;background:var(--green);border-radius:0 4px 4px 0}
+.bar.neg{right:50%;background:var(--red);border-radius:4px 0 0 4px}
+.bar-v{text-align:right;font-size:13px;font-weight:600}
+.axis{display:grid;grid-template-columns:minmax(120px,190px) minmax(0,1fr) 84px;gap:10px;padding:4px 4px 0;font-size:11px;color:var(--text2)}
+.axis span{display:flex;justify-content:space-between}
+
+/* 10-day heat strip */
+.heat-wrap{overflow-x:auto}
+.heat{border-collapse:separate;border-spacing:2px;width:100%;min-width:640px;font-size:12px}
+.heat th{font-weight:600;color:var(--text2);padding:2px 4px;text-align:center;white-space:nowrap}
+.heat th.rl{text-align:left;width:190px}
+.heat td{height:28px;text-align:center;border-radius:4px;color:#fff;font-weight:600}
+.heat td.rl{text-align:left;background:none;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:190px}
+.heat td.na{color:var(--text3);background:var(--bg)}
+.legend{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:10px;font-size:12px;color:var(--text2)}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-3px;margin-right:5px}
+
+/* Table */
+.tbl-wrap{overflow-x:auto;margin:0 -4px}
+table.t{border-collapse:collapse;width:100%;min-width:980px;font-size:13px}
+.t th{position:sticky;top:0;background:var(--bg2);text-align:right;font-size:12px;font-weight:600;color:var(--text2);border-bottom:1px solid var(--border2);padding:0}
+.t th:first-child,.t td:first-child{text-align:left;position:sticky;left:0;background:var(--bg2);z-index:1}
+.th-btn{display:flex;align-items:center;justify-content:flex-end;gap:4px;width:100%;padding:8px;border:0;background:none;color:inherit;font-weight:600;cursor:pointer;white-space:nowrap}
+.t th:first-child .th-btn{justify-content:flex-start}
+.th-btn[aria-pressed="true"]{color:var(--text)}
+.t td{padding:7px 8px;text-align:right;border-bottom:1px solid var(--border);white-space:nowrap}
+.t tr.sub td{background:var(--bg);font-size:12px}
+.t tr.sub td:first-child{padding-left:38px;background:var(--bg)}
+.nm{display:flex;align-items:center;gap:6px;min-width:0}
+.nm b{font-weight:600}
+.nm small{color:var(--text2)}
+.exp{display:inline-grid;place-items:center;width:22px;height:22px;border:0;border-radius:4px;background:none;color:var(--text2);cursor:pointer;flex:none}
+.exp svg{width:14px;height:14px;transition:transform .15s}
+.exp[aria-expanded="true"] svg{transform:rotate(90deg)}
+.exp-gap{display:inline-block;width:22px;flex:none}
+.up{color:var(--green)}.dn{color:var(--red)}.mu{color:var(--text2)}
+.gp{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid var(--border2);color:var(--text)}
+.gp svg{width:12px;height:12px}
+.gp[data-g$="in"]{border-color:var(--green-border);background:var(--green-soft)}
+.gp[data-g$="in"] svg{color:var(--green)}
+.gp[data-g$="out"]{border-color:var(--red-border);background:var(--red-soft)}
+.gp[data-g$="out"] svg{color:var(--red)}
+
+/* States */
+.state{display:grid;justify-items:center;gap:10px;padding:48px 16px;text-align:center}
+.state svg{width:32px;height:32px;color:var(--text2)}
+.state-t{font-size:16px;font-weight:700}
+.state-s{max-width:520px;color:var(--text2)}
+.skel{height:14px;border-radius:4px;background:linear-gradient(90deg,var(--bg3),var(--bg4),var(--bg3));background-size:200% 100%;animation:sk 1.2s infinite}
+@keyframes sk{to{background-position:-200% 0}}
+
+/* Method and footer */
+.method{font-size:13px;color:var(--text2);display:grid;gap:8px}
+.method b{color:var(--text)}
+.foot{max-width:1240px;margin:0 auto;padding:4px 24px 0;font-size:12px;color:var(--text2)}
+
+/* Tooltip */
+.tip{position:fixed;z-index:300;max-width:280px;padding:8px 10px;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius);box-shadow:0 8px 24px rgba(0,0,0,.5);font-size:12px;line-height:17px;pointer-events:none}
+.tip[hidden]{display:none}
+.tip b{display:block;font-size:13px;margin-bottom:4px}
+.tip-r{display:flex;justify-content:space-between;gap:16px}
+.tip-r span:first-child{color:var(--text2)}
+
+/* Settings dialog */
+dialog{margin:auto;width:min(480px,calc(100% - 32px));padding:0;background:var(--bg2);color:var(--text);border:1px solid var(--border2);border-radius:var(--radius-lg);box-shadow:0 16px 48px rgba(0,0,0,.6)}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+.dlg{display:grid;gap:14px;padding:18px}
+.dlg h2{font-size:16px}
+.field{display:grid;gap:6px}
+.field label{font-size:13px;font-weight:600}
+.field select,.field input{min-height:36px;padding:6px 10px;background:var(--bg);border:1px solid var(--border2);border-radius:var(--radius);width:100%}
+.field input:focus,.field select:focus{outline:2px solid var(--blue);outline-offset:-1px}
+.help{font-size:12px;line-height:16px;color:var(--text2);overflow-wrap:anywhere}
+.err{font-size:12px;color:var(--red)}
+.err:empty{display:none}
+.dlg-a{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}
+.dlg-a div{display:flex;gap:8px}
+
+@media (max-width:768px){
+  .shell{grid-template-columns:minmax(0,1fr)}
+  .sidebar{display:none}
+  .ws-m{display:block}
+  .topbar{padding:10px 14px}
+  .wrap{padding:14px}
+  .foot{padding:4px 14px 0}
+  .hero{font-size:18px;line-height:25px}
+  .bar-row,.axis{grid-template-columns:minmax(96px,120px) minmax(0,1fr) 70px;gap:6px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <aside class="sidebar" id="sidebar">
+    <div class="ws menu-wrap">
+      <button type="button" class="ws-btn" id="ws-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="ws-menu">
+        <img class="ws-mark" src="../Portfolio/Worker/whale-icon.png" alt="" width="32" height="32">
+        <span class="ws-text"><span class="ws-name">Kujira</span>
+          <span class="ws-sub">Sectors <svg class="ws-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></span>
+      </button>
+      <div class="shell-menu" id="ws-menu" role="menu" aria-label="Switch app" hidden>
+        <a class="menu-item" role="menuitem" tabindex="-1" href="../Trading/">Trading</a>
+        <a class="menu-item" role="menuitem" tabindex="-1" href="../Forex/">Forex</a>
+        <a class="menu-item" role="menuitem" tabindex="-1" href="../Portfolio/">Portfolio</a>
+        <a class="menu-item" role="menuitem" tabindex="-1" href="./" aria-current="page">Sectors <svg class="menu-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></a>
+      </div>
+    </div>
+    <nav class="side-nav" aria-label="Sectors">
+      <p class="side-label">On this page</p>
+      <ul class="side-list" id="side-list">
+        <li><a class="side-item active" href="#overview" data-sec="overview" aria-current="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12l9-9 9 9"/><path d="M5 10v10h14V10"/></svg>Overview</a></li>
+        <li><a class="side-item" href="#groups" data-sec="groups"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="5" height="18" rx="1"/><rect x="10" y="3" width="5" height="12" rx="1"/><rect x="17" y="3" width="4" height="8" rx="1"/></svg>Flow groups</a></li>
+        <li><a class="side-item" href="#netflow" data-sec="netflow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v18"/><path d="M12 7h7"/><path d="M5 12h7"/><path d="M12 17h5"/></svg>Net flow</a></li>
+        <li><a class="side-item" href="#heat" data-sec="heat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>Last 10 sessions</a></li>
+        <li><a class="side-item" href="#table" data-sec="table"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>All sectors</a></li>
+        <li><a class="side-item" href="#method" data-sec="method"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>How it works</a></li>
+      </ul>
+    </nav>
+    <div class="side-foot">
+      <button type="button" class="side-item" id="side-settings" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
+      <div class="side-status" id="side-status" data-state="closed" role="status"><span class="side-dot" aria-hidden="true"></span><span><span id="side-status-t">Loading</span><span class="side-status-sub" id="side-status-s"></span></span></div>
+      <div class="side-version" id="ver"></div>
+    </div>
+  </aside>
+
+  <div class="content-col">
+    <header class="topbar">
+      <div class="tb-head">
+        <div class="ws-m menu-wrap">
+          <button type="button" class="ws-btn" id="ws-btn-m" aria-haspopup="menu" aria-expanded="false" aria-controls="ws-menu-m" aria-label="Switch app">
+            <img class="ws-mark" src="../Portfolio/Worker/whale-icon.png" alt="" width="32" height="32">
+          </button>
+          <div class="shell-menu ws-menu-m" id="ws-menu-m" role="menu" aria-label="Switch app" hidden>
+            <a class="menu-item" role="menuitem" tabindex="-1" href="../Trading/">Trading</a>
+            <a class="menu-item" role="menuitem" tabindex="-1" href="../Forex/">Forex</a>
+            <a class="menu-item" role="menuitem" tabindex="-1" href="../Portfolio/">Portfolio</a>
+            <a class="menu-item" role="menuitem" tabindex="-1" href="./" aria-current="page">Sectors <svg class="menu-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></a>
+          </div>
+        </div>
+        <div style="min-width:0">
+          <h1 class="tb-title">Sector money flow</h1>
+          <div class="tb-sub" id="tb-sub">US market, sector ETFs against the S&amp;P 500</div>
+        </div>
+      </div>
+      <div class="tb-actions">
+        <div class="seg" role="group" aria-label="Show">
+          <button type="button" data-scope="sectors" aria-pressed="true">Sectors</button>
+          <button type="button" data-scope="industries" aria-pressed="false">Industries</button>
+        </div>
+        <div class="seg" role="group" aria-label="Time window">
+          <button type="button" data-win="1D" aria-pressed="false">1D</button>
+          <button type="button" data-win="1W" aria-pressed="true">1W</button>
+          <button type="button" data-win="1M" aria-pressed="false">1M</button>
+          <button type="button" data-win="3M" aria-pressed="false">3M</button>
+        </div>
+        <button type="button" class="btn" id="refresh"><svg id="refresh-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg><span id="refresh-t">Refresh</span></button>
+        <button type="button" class="iconbtn ws-m" id="tb-settings" aria-label="Settings" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+      </div>
+    </header>
+
+    <main class="wrap" id="main">
+      <div class="notice" id="notice" role="alert" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg><div id="notice-t"></div></div>
+      <div id="views"></div>
+      <section class="card" id="method" tabindex="-1">
+        <div class="card-h"><h2 class="card-t">How it works</h2></div>
+        <div class="method">
+          <p>Real fund flows (dollars created or redeemed in each ETF) need a paid data feed. This app estimates them from free daily prices and volume for each sector ETF.</p>
+          <p><b>Flow score</b> (−100 to +100): for each day, where the close sat in the day's range (+1 at the high, −1 at the low), weighted by that day's dollar volume, over the chosen window. This is Chaikin money flow. Positive means buyers controlled the close on heavy trading.</p>
+          <p><b>Net flow</b>: the same calculation in dollars, an estimate of buying minus selling pressure. It is not the cash that actually entered the fund.</p>
+          <p><b>vs S&amp;P</b>: the ETF's return minus SPY's return over the window. <b>Rel vol</b>: the last session's volume against the 20 sessions before it, scaled up for the time elapsed while the market is open.</p>
+          <p><b>Groups</b>: inflow needs both a positive flow score and beating the S&amp;P 500. Outflow needs both a negative flow score and lagging it. Strong means a flow score of 10 or more either way. Anything else is mixed. <b>Risk appetite</b> compares pooled flow in cyclical sectors (Tech, Communication, Discretionary, Financials, Industrials, Materials, Energy) against defensive ones (Health Care, Staples, Utilities, Real Estate).</p>
+        </div>
+      </section>
+    </main>
+    <p class="foot">Not financial advice. Estimates from price and volume, not actual fund flows. Data from Yahoo Finance, may be delayed 15 minutes or more. Times in Singapore time.</p>
+  </div>
+</div>
+
+<div class="tip" id="tip" role="tooltip" hidden></div>
+
+<dialog id="dlg" aria-labelledby="dlg-t">
+  <form class="dlg" id="dlg-form" method="dialog">
+    <h2 id="dlg-t">Settings</h2>
+    <div class="field">
+      <label for="f-mode">Data source</label>
+      <select id="f-mode">
+        <option value="auto">Automatic (Worker if set, else public proxies)</option>
+        <option value="worker">Cloudflare Worker</option>
+        <option value="public">Public proxies (unreliable)</option>
+        <option value="direct">Direct to Yahoo (usually blocked)</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="f-url">Worker URL</label>
+      <input id="f-url" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://mu-yahoo-worker.example.workers.dev">
+      <p class="help" id="f-url-help"></p>
+      <p class="err" id="f-err" role="alert"></p>
+    </div>
+    <div class="field">
+      <span class="help">Saved data: <span id="f-cache"></span></span>
+    </div>
+    <div class="dlg-a">
+      <button type="button" class="btn" id="f-clear">Clear saved data</button>
+      <div><button type="button" class="btn" id="f-cancel">Cancel</button><button type="submit" class="btn primary" id="f-save">Save</button></div>
+    </div>
+  </form>
+</dialog>
+
+<script src="sectors-core.js?v=0.1-1209"></script>
+<script>
+"use strict";
+const APP_VERSION = "0.1";
+const APP_DISPLAY_VERSION = "v0.1 (09 Dec)";
+const C = window.SectorsCore;
+const CFG_KEY = "kjr_sectors_cfg", SNAP_KEY = "kjr_sectors_snap";
+const YF = "https://query1.finance.yahoo.com";
+const PUBLIC_PROXIES = [
+  { make: t => "https://api.allorigins.win/raw?url=" + encodeURIComponent(t) },
+  { make: t => "https://api.codetabs.com/v1/proxy/?quest=" + t },
+  { make: t => "https://api.allorigins.win/get?url=" + encodeURIComponent(t), unwrap: d => (d && typeof d.contents === "string") ? JSON.parse(d.contents) : d },
+  { make: t => "https://thingproxy.freeboard.io/fetch/" + t },
+];
+const WIN_PHRASE = { "1D": "in the last session", "1W": "over the past week", "1M": "over the past month", "3M": "over the past 3 months" };
+const WIN_SHORT = { "1D": "1D", "1W": "1W", "1M": "1M", "3M": "3M" };
+const $ = id => document.getElementById(id);
+
+/* ---------- Settings and storage ---------- */
+function readJSON(key) { try { return JSON.parse(localStorage.getItem(key) || "null"); } catch { return null; } }
+function loadCfg() {
+  const c = readJSON(CFG_KEY) || {};
+  return {
+    mode: ["auto", "worker", "public", "direct"].includes(c.mode) ? c.mode : "auto",
+    proxyUrl: typeof c.proxyUrl === "string" ? c.proxyUrl : "",
+    win: C.WINDOWS[c.win] ? c.win : "1W",
+    scope: c.scope === "industries" ? "industries" : "sectors",
+  };
+}
+function saveCfg() { try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); } catch {} }
+function validUrl(u) {
+  try { const x = new URL(u); return x.protocol === "https:" || (x.protocol === "http:" && /^(localhost|127\.0\.0\.1)$/.test(x.hostname)); } catch { return false; }
+}
+// Trading saves its Worker URL under mu_cfg on the same origin. Reuse it so there is nothing to set up twice.
+function tradingWorker() {
+  const t = readJSON("mu_cfg");
+  return t && typeof t.proxyUrl === "string" && validUrl(t.proxyUrl.trim()) ? t.proxyUrl.trim() : "";
+}
+function workerUrl() { const own = cfg.proxyUrl.trim(); return (own && validUrl(own) ? own : tradingWorker()).replace(/\/+$/, ""); }
+function activeMode() { return cfg.mode === "auto" ? (workerUrl() ? "worker" : "public") : cfg.mode; }
+
+let cfg = loadCfg();
+let snap = loadSnap();
+let loading = false, progress = { done: 0, total: 0 }, lastError = "";
+let sort = { key: "ratio", dir: -1 };
+const expanded = new Set();
+
+function loadSnap() {
+  const s = readJSON(SNAP_KEY);
+  if (!s || typeof s.ts !== "number" || !s.series || typeof s.series !== "object") return null;
+  return s;
+}
+function saveSnap(s) {
+  try { localStorage.setItem(SNAP_KEY, JSON.stringify(s)); return true; }
+  catch { return false; }
+}
+
+/* ---------- Data layer ---------- */
+function target(sym) { return YF + "/v8/finance/chart/" + encodeURIComponent(sym) + "?interval=1d&range=6mo&includePrePost=false"; }
+async function getJSON(url, ms = 15000) {
+  const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), ms);
+  try {
+    const r = await fetch(url, { signal: ctl.signal, cache: "no-store" });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    return await r.json();
+  } finally { clearTimeout(tm); }
+}
+async function fetchOne(sym, mode) {
+  if (mode === "worker") {
+    const url = workerUrl() + "/?symbol=" + encodeURIComponent(sym) + "&interval=1d&range=6mo";
+    try { return C.parseChart(await getJSON(url)); }
+    catch (e) { if (/429/.test(e.message)) { await new Promise(r => setTimeout(r, 2500)); return C.parseChart(await getJSON(url)); } throw e; }
+  }
+  if (mode === "direct") return C.parseChart(await getJSON(target(sym)));
+  const p = PUBLIC_PROXIES[publicPick];
+  let d = await getJSON(p.make(target(sym)), 12000); if (p.unwrap) d = p.unwrap(d);
+  return C.parseChart(d);
+}
+// Public proxies come and go. Probe them once with SPY and use only the first that answers, so a dead proxy costs seconds, not minutes.
+let publicPick = 0;
+async function pickPublic() {
+  for (let i = 0; i < PUBLIC_PROXIES.length; i++) {
+    const p = PUBLIC_PROXIES[i];
+    try { let d = await getJSON(p.make(target(C.BENCH)), 8000); if (p.unwrap) d = p.unwrap(d); C.parseChart(d); publicPick = i; return true; }
+    catch {}
+  }
+  return false;
+}
+async function pool(items, n, fn) {
+  let i = 0;
+  await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => { while (i < items.length) { const k = i++; await fn(items[k]); } }));
+}
+// Keeps the last good copy of any symbol that fails, so one bad fetch never blanks a row. Failures are listed in the notice.
+async function refresh() {
+  if (loading) return;
+  const mode = activeMode();
+  if (mode === "worker" && !workerUrl()) { lastError = "Worker mode is on but no Worker URL is set. Add one in Settings."; render(); return; }
+  loading = true; lastError = "";
+  const syms = C.allSymbols();
+  progress = { done: 0, total: syms.length };
+  setBusy(true); render();
+  if (mode === "public" && !(await pickPublic())) {
+    lastError = "The public proxies are all down right now. Set your Cloudflare Worker URL in Settings for reliable data.";
+    loading = false; setBusy(false); render(); return;
+  }
+  const fresh = {}, failed = [];
+  await pool(syms, mode === "public" ? 3 : 6, async sym => {
+    try { const s = fresh[sym] = await fetchOne(sym, mode); s.bars = s.bars.slice(-130); s.sym = sym; }
+    catch (e) { failed.push(sym); }
+    progress.done++; if (!snap) render(); else setBusy(true);
+  });
+  const okCount = syms.length - failed.length;
+  if (okCount === 0) {
+    lastError = "Could not load any data through " + modeName(mode) + ". " + (mode === "public" ? "Public proxies are often down. Set a Cloudflare Worker URL in Settings for reliable data." : "Check the Worker URL in Settings and your connection.");
+  } else {
+    const prev = snap ? snap.series : {};
+    const series = Object.assign({}, prev, fresh);
+    const stale = failed.filter(s => prev[s]);
+    snap = { ts: Date.now(), mode, series, failed, stale };
+    if (!saveSnap(snap)) lastError = "Loaded, but the browser would not save a copy for offline use.";
+  }
+  loading = false; setBusy(false); render();
+}
+function modeName(m) { return { worker: "the Cloudflare Worker", public: "the public proxies", direct: "Yahoo directly" }[m] || m; }
+
+/* ---------- Formatting ---------- */
+const MINUS = "−";
+function sgn(x) { return x > 0 ? "+" : x < 0 ? MINUS : ""; }
+function pct(x, d = 1) { if (x == null || !isFinite(x)) return "n/a"; const t = Math.abs(x * 100).toFixed(d); return (Number(t) === 0 ? "" : sgn(x)) + t + "%"; }
+function score(r) { const v = Math.round(r * 100); return (v > 0 ? "+" : v < 0 ? MINUS : "") + Math.abs(v); }
+function money(x) {
+  if (x == null || !isFinite(x)) return "n/a";
+  const a = Math.abs(x);
+  const s = a >= 1e9 ? (a / 1e9).toFixed(2) + "B" : a >= 1e6 ? (a / 1e6).toFixed(a >= 1e8 ? 0 : 1) + "M" : (a / 1e3).toFixed(0) + "K";
+  return sgn(x) + "$" + s;
+}
+function cls(x) { return x == null || !isFinite(x) || Math.abs(x) < 5e-4 ? "mu" : x > 0 ? "up" : "dn"; }
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+const SGT = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Singapore", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
+function sgt(ms) { const p = Object.fromEntries(SGT.formatToParts(new Date(ms)).map(x => [x.type, x.value])); return p.day + "/" + p.month + "/" + p.year + " " + p.hour + ":" + p.minute + " SGT"; }
+const NYD = new Intl.DateTimeFormat("en-GB", { timeZone: "America/New_York", day: "2-digit", month: "2-digit" });
+function nyDay(sec) { return NYD.format(new Date(sec * 1000)); }
+
+const GICON = {
+  "strong-in": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 13l6-6 6 6"/><path d="M6 19l6-6 6 6"/></svg>',
+  "in": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>',
+  "mixed": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12h14"/></svg>',
+  "out": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>',
+  "strong-out": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 5l6 6 6-6"/><path d="M6 11l6 6 6-6"/></svg>',
+};
+const GLABEL = Object.fromEntries(C.GROUPS.map(g => [g.id, g.label]));
+
+/* ---------- Model ---------- */
+function build() {
+  const S = snap.series, bench = S[C.BENCH] || null, now = Date.now() / 1000, w = cfg.win;
+  const sectors = [], industries = [], rows = {};
+  for (const s of C.SECTORS) {
+    const subs = [];
+    for (const [sym, name] of s.subs) {
+      if (!S[sym]) continue;
+      const it = { sym, name, parent: s.name, m: C.metrics(S[sym], bench, w, now) };
+      subs.push(it); industries.push(it);
+    }
+    if (!S[s.sym]) continue;
+    const it = { sym: s.sym, name: s.name, cyc: s.cyc, subs, m: C.metrics(S[s.sym], bench, w, now) };
+    rows[s.sym] = it.m; sectors.push(it);
+  }
+  const spy = bench ? C.metrics(bench, bench, w, now) : null;
+  return { sectors, industries, items: cfg.scope === "industries" ? industries : sectors, bench, spy, risk: C.riskAppetite(rows) };
+}
+
+/* ---------- Render ---------- */
+const tips = new Map(); let tipSeq = 0;
+function tipAttr(html) { const id = "t" + (++tipSeq); tips.set(id, html); return ' data-tip="' + id + '"'; }
+function tipRows(it) {
+  const m = it.m;
+  return "<b>" + esc(it.name) + " (" + esc(it.sym) + ")</b>" + (it.parent ? '<div class="tip-r"><span>Sector</span><span>' + esc(it.parent) + "</span></div>" : "")
+    + row("Flow score", score(m.ratio)) + row("Net flow est.", money(m.flow)) + row("Dollar volume", money(m.dollarVol).replace(/^\+/, ""))
+    + row("Return " + WIN_SHORT[cfg.win], pct(m.ret)) + row("vs S&P 500", pct(m.rel)) + row("Rel vol", m.rvol == null ? "n/a" : m.rvol.toFixed(2) + "×")
+    + row("Group", GLABEL[m.group]);
+  function row(a, b) { return '<div class="tip-r"><span>' + a + '</span><span class="num">' + esc(b) + "</span></div>"; }
+}
+function itemLabel(it) { return esc(it.name) + " " + it.sym + ", flow score " + score(it.m.ratio) + ", net flow " + money(it.m.flow) + ", " + pct(it.m.rel) + " versus S&P 500, " + GLABEL[it.m.group]; }
+
+function render() {
+  tips.clear();
+  $("ver").textContent = APP_DISPLAY_VERSION;
+  document.querySelectorAll("[data-win]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.win === cfg.win)));
+  document.querySelectorAll("[data-scope]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.scope === cfg.scope)));
+  renderStatus();
+  const v = $("views");
+  if (!snap) {
+    v.innerHTML = lastError
+      ? stateBox("Could not load market data", lastError, '<button type="button" class="btn primary" data-act="settings">Open settings</button> <button type="button" class="btn" data-act="refresh">Try again</button>', "warn")
+      : stateBox("Loading sector data", "Fetching " + progress.total + " ETFs, " + progress.done + " done. The first load takes a few seconds, later opens show the saved copy straight away.", '<div style="width:240px"><div class="skel"></div></div>', "load");
+    return;
+  }
+  const d = build();
+  if (!d.sectors.length) { v.innerHTML = stateBox("No sector data in the saved copy", "Refresh to load it again.", '<button type="button" class="btn primary" data-act="refresh">Refresh</button>', "warn"); return; }
+  v.style.display = "grid"; v.style.gap = "16px";
+  v.innerHTML = overview(d) + groups(d) + netflow(d) + heat(d) + table(d);
+}
+function stateBox(t, s, actions, kind) {
+  const ic = kind === "warn" ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>' : '<svg class="spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9"/></svg>';
+  return '<section class="card"><div class="state">' + ic + '<div class="state-t">' + esc(t) + '</div><p class="state-s">' + esc(s) + "</p><div>" + actions + "</div></div></section>";
+}
+function renderStatus() {
+  const st = $("side-status"), t = $("side-status-t"), s = $("side-status-s"), sub = $("tb-sub"), n = $("notice"), nt = $("notice-t");
+  const bench = snap && snap.series[C.BENCH];
+  const open = bench && C.sessionPace(bench, Date.now() / 1000) < 1;
+  const hasStale = snap && snap.stale && snap.stale.length;
+  st.dataset.state = loading ? "closed" : hasStale || lastError ? "stale" : open ? "open" : "closed";
+  t.textContent = loading ? "Refreshing " + progress.done + " of " + progress.total : open ? "US market open" : "US market closed";
+  s.textContent = snap ? "Updated " + sgt(snap.ts) : "";
+  sub.textContent = "US market, " + (cfg.scope === "industries" ? "industry" : "sector") + " ETFs against the S&P 500" + (snap ? ", updated " + sgt(snap.ts) + (open ? ", session in progress" : "") : "");
+  const msgs = [];
+  if (lastError && snap) msgs.push(lastError + " Showing the copy saved " + sgt(snap.ts) + ".");
+  if (snap && snap.failed && snap.failed.length && !loading) {
+    const st2 = snap.stale || [];
+    msgs.push("Could not refresh " + snap.failed.join(", ") + (st2.length ? ". " + st2.join(", ") + " show the earlier saved figures." : ". They are left out."));
+  }
+  if (snap && activeMode() === "public" && !loading) msgs.push("Using public proxies, which are slow and often fail. Set Trading's Cloudflare Worker URL in Settings for reliable data.");
+  n.hidden = !msgs.length; nt.textContent = msgs.join(" ");
+}
+function setBusy(b) {
+  $("refresh").disabled = b; $("refresh-ic").classList.toggle("spin", b);
+  $("refresh-t").textContent = b ? "Refreshing " + progress.done + "/" + progress.total : "Refresh";
+  renderStatus();
+}
+
+function overview(d) {
+  const label = cfg.win === "1D" && d.spy && d.spy.live ? "so far today" : WIN_PHRASE[cfg.win];
+  const ins = d.items.filter(x => /in$/.test(x.m.group)).length, outs = d.items.filter(x => /out$/.test(x.m.group)).length;
+  const r = d.risk;
+  const noun = cfg.scope === "industries" ? "industries" : "sectors";
+  return '<section class="card" id="overview" tabindex="-1"><div class="card-h"><h2 class="card-t">Overview</h2><span class="card-s">' + esc(cfg.scope === "industries" ? "Industries" : "Sectors") + ", " + esc(WIN_PHRASE[cfg.win]) + "</span></div>"
+    + '<p class="hero">' + esc(C.headline(d.items, label)) + "</p>"
+    + '<div class="tiles">'
+    + tile("S&P 500 (SPY)", d.spy ? '<span class="' + cls(d.spy.ret) + ' num">' + pct(d.spy.ret) + "</span>" : "n/a", d.spy ? "Flow score " + score(d.spy.ratio) + ", rel vol " + (d.spy.rvol == null ? "n/a" : d.spy.rvol.toFixed(2) + "×") : "Benchmark missing")
+    + tile("Risk appetite", r ? esc(r.label) : "n/a", r ? "Cyclicals " + score(r.cyc) + ", defensives " + score(r.def) : "Needs both sector types")
+    + tile("Breadth", '<span class="num">' + ins + " in, " + outs + " out</span>", "of " + d.items.length + " " + noun + ", " + (d.items.length - ins - outs) + " mixed")
+    + "</div></section>";
+  function tile(l, v, s) { return '<div class="tile"><div class="tile-l">' + esc(l) + '</div><div class="tile-v">' + v + '</div><div class="tile-s">' + esc(s) + "</div></div>"; }
+}
+
+function groups(d) {
+  let html = '<section class="card" id="groups" tabindex="-1"><div class="card-h"><h2 class="card-t">Where money is going</h2><span class="card-s">Grouped by flow score and performance against the S&amp;P 500, ' + esc(WIN_PHRASE[cfg.win]) + '</span></div><div class="board">';
+  for (const g of C.GROUPS) {
+    const list = d.items.filter(x => x.m.group === g.id).sort((a, b) => g.id.endsWith("out") ? a.m.ratio - b.m.ratio : b.m.ratio - a.m.ratio);
+    html += '<div class="col" data-g="' + g.id + '"><div class="col-h">' + GICON[g.id] + "<span>" + esc(g.label) + '</span><span class="col-n">' + list.length + '</span></div><div class="col-hint">' + esc(g.hint) + "</div>";
+    html += list.length ? list.map(it => '<div class="chip" tabindex="0" aria-label="' + esc(itemLabel(it)) + '"' + tipAttr(tipRows(it)) + '><span class="chip-n">' + esc(it.name) + ' <small class="mu">' + esc(it.sym) + '</small></span><span class="chip-m num">Flow ' + score(it.m.ratio) + ", vs S&amp;P " + pct(it.m.rel) + "</span></div>").join("") : '<div class="empty-col">None right now</div>';
+    html += "</div>";
+  }
+  return html + "</div></section>";
+}
+
+function netflow(d) {
+  const list = d.items.slice().sort((a, b) => b.m.flow - a.m.flow);
+  const max = Math.max(1, ...list.map(x => Math.abs(x.m.flow)));
+  let html = '<section class="card" id="netflow" tabindex="-1"><div class="card-h"><h2 class="card-t">Estimated net flow</h2><span class="card-s">Buying minus selling pressure in dollars, ' + esc(WIN_PHRASE[cfg.win]) + '</span></div><div class="bars" role="list">';
+  for (const it of list) {
+    const w = (Math.abs(it.m.flow) / max) * 50;
+    html += '<div class="bar-row" role="listitem" tabindex="0" aria-label="' + esc(itemLabel(it)) + '"' + tipAttr(tipRows(it)) + '><div class="bar-l">' + esc(it.name) + "<small>" + esc(it.sym) + '</small></div><div class="bar-track" aria-hidden="true"><div class="bar ' + (it.m.flow >= 0 ? "pos" : "neg") + '" style="width:' + w.toFixed(2) + '%"></div></div><div class="bar-v num ' + cls(it.m.flow) + '">' + money(it.m.flow) + "</div></div>";
+  }
+  return html + '</div><div class="axis" aria-hidden="true"><span></span><span><span>' + MINUS + money(max).replace(/^[+]/, "") + ' selling</span><span>0</span><span>buying +' + money(max).replace(/^[+]/, "") + "</span></span><span></span></div></section>";
+}
+
+function heatColour(v) {
+  if (v == null) return "";
+  const a = Math.min(1, Math.abs(v)) * 48;
+  return "background:color-mix(in srgb," + (v >= 0 ? "var(--green)" : "var(--red)") + " " + a.toFixed(0) + "%,var(--bg3))";
+}
+function heat(d) {
+  const days = d.bench ? d.bench.bars.slice(-10).map(b => b.t) : [];
+  const keys = days.map(nyDay);
+  const list = d.items.slice().sort((a, b) => b.m.ratio - a.m.ratio);
+  let html = '<section class="card" id="heat" tabindex="-1"><div class="card-h"><h2 class="card-t">Daily flow, last 10 sessions</h2><span class="card-s">Flow score each day, −100 (closed at the low) to +100 (closed at the high)</span></div>';
+  if (!keys.length) return html + '<p class="card-s">Needs the S&amp;P 500 benchmark to line up the dates.</p></section>';
+  html += '<div class="heat-wrap"><table class="heat"><caption class="sr">Daily flow score per ' + (cfg.scope === "industries" ? "industry" : "sector") + ' for the last 10 sessions, dates in New York time</caption><thead><tr><th class="rl" scope="col">' + (cfg.scope === "industries" ? "Industry" : "Sector") + "</th>" + keys.map(k => '<th scope="col">' + k + "</th>").join("") + "</tr></thead><tbody>";
+  for (const it of list) {
+    const map = new Map(it.m.daily.map(x => [nyDay(x.t), x.v]));
+    html += '<tr><td class="rl" title="' + esc(it.name) + '">' + esc(it.name) + "</td>" + keys.map((k, i) => {
+      const v = map.has(k) ? map.get(k) : null;
+      if (v == null) return '<td class="na" aria-label="no data">·</td>';
+      const tip = "<b>" + esc(it.name) + " (" + esc(it.sym) + ")</b>" + '<div class="tip-r"><span>Session</span><span>' + k + '</span></div><div class="tip-r"><span>Flow score</span><span class="num">' + score(v) + "</span></div>";
+      return '<td class="num" style="' + heatColour(v) + '"' + tipAttr(tip) + ">" + score(v) + "</td>";
+    }).join("") + "</tr>";
+  }
+  html += '</tbody></table></div><div class="legend"><span><i style="' + heatColour(-1) + '"></i>Selling (closed near the low)</span><span><i style="background:var(--bg3)"></i>Neutral</span><span><i style="' + heatColour(1) + '"></i>Buying (closed near the high)</span><span>Every cell also shows its score.</span></div></section>';
+  return html;
+}
+
+const COLS = [
+  { key: "name", label: "Sector", num: false },
+  { key: "price", label: "Price" },
+  { key: "r1D", label: "1D" }, { key: "r1W", label: "1W" }, { key: "r1M", label: "1M" }, { key: "r3M", label: "3M" },
+  { key: "rel", label: "vs S&P" }, { key: "ratio", label: "Flow" }, { key: "flow", label: "Net flow" }, { key: "rvol", label: "Rel vol" }, { key: "group", label: "Group" },
+];
+const GORDER = { "strong-in": 0, "in": 1, "mixed": 2, "out": 3, "strong-out": 4 };
+function sortVal(it, k) {
+  const m = it.m;
+  if (k === "name") return it.name.toLowerCase();
+  if (k === "group") return GORDER[m.group];
+  if (k[0] === "r" && k.length === 3) return m.rets[k.slice(1)];
+  return m[k];
+}
+function sorter(a, b) {
+  const x = sortVal(a, sort.key), y = sortVal(b, sort.key);
+  if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1;
+  return (x < y ? -1 : x > y ? 1 : 0) * sort.dir;
+}
+function table(d) {
+  const winCols = new Set(["rel", "ratio", "flow"]);
+  let html = '<section class="card" id="table" tabindex="-1"><div class="card-h"><h2 class="card-t">All sectors and industries</h2><span class="card-s">vs S&amp;P, Flow and Net flow use the ' + WIN_SHORT[cfg.win] + ' window. Open a sector to see its industries. <button type="button" class="btn" data-act="expand" style="min-height:28px;padding:2px 10px;margin-left:6px">' + (expanded.size ? "Collapse all" : "Expand all") + '</button></span></div><div class="tbl-wrap"><table class="t"><caption class="sr">Sector and industry ETF figures</caption><thead><tr>';
+  for (const c of COLS) {
+    const on = sort.key === c.key;
+    const lab = c.label + (winCols.has(c.key) ? " " + WIN_SHORT[cfg.win] : "");
+    html += '<th scope="col" aria-sort="' + (on ? (sort.dir > 0 ? "ascending" : "descending") : "none") + '"><button type="button" class="th-btn" data-sort="' + c.key + '" aria-pressed="' + on + '">' + esc(lab) + (on ? (sort.dir > 0 ? " ▲" : " ▼") : "") + "</button></th>";
+  }
+  html += "</tr></thead><tbody>";
+  for (const s of d.sectors.slice().sort(sorter)) {
+    const open = expanded.has(s.sym);
+    html += rowHtml(s, false, s.subs.length ? '<button type="button" class="exp" data-exp="' + s.sym + '" aria-expanded="' + open + '" aria-label="' + (open ? "Hide" : "Show") + " " + esc(s.name) + ' industries"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>' : '<span class="exp-gap"></span>');
+    if (open) for (const sub of s.subs.slice().sort(sorter)) html += rowHtml(sub, true, "");
+  }
+  return html + "</tbody></table></div></section>";
+  function rowHtml(it, sub, lead) {
+    const m = it.m;
+    return '<tr class="' + (sub ? "sub" : "") + '"><td><div class="nm">' + lead + "<b>" + esc(it.name) + "</b><small>" + esc(it.sym) + "</small></div></td>"
+      + '<td class="num">' + (m.price != null ? m.price.toFixed(2) : "n/a") + "</td>"
+      + ["1D", "1W", "1M", "3M"].map(k => '<td class="num ' + cls(m.rets[k]) + '">' + pct(m.rets[k]) + "</td>").join("")
+      + '<td class="num ' + cls(m.rel) + '">' + pct(m.rel) + "</td>"
+      + '<td class="num ' + cls(Math.round(m.ratio * 100)) + '">' + score(m.ratio) + "</td>"
+      + '<td class="num ' + cls(m.flow) + '">' + money(m.flow) + "</td>"
+      + '<td class="num">' + (m.rvol == null ? "n/a" : m.rvol.toFixed(2) + "×") + "</td>"
+      + '<td><span class="gp" data-g="' + m.group + '">' + GICON[m.group] + esc(GLABEL[m.group]) + "</span></td></tr>";
+  }
+}
+
+/* ---------- Tooltip ---------- */
+const tipEl = $("tip");
+function showTip(el, x, y) {
+  const html = tips.get(el.dataset.tip); if (!html) return;
+  tipEl.innerHTML = html; tipEl.hidden = false;
+  const r = tipEl.getBoundingClientRect();
+  let left = x + 14, top = y + 14;
+  if (left + r.width > innerWidth - 8) left = x - r.width - 14;
+  if (top + r.height > innerHeight - 8) top = y - r.height - 14;
+  tipEl.style.left = Math.max(8, left) + "px"; tipEl.style.top = Math.max(8, top) + "px";
+}
+document.addEventListener("pointermove", e => {
+  const el = e.target.closest && e.target.closest("[data-tip]");
+  if (el && e.pointerType === "mouse") showTip(el, e.clientX, e.clientY); else if (!el) tipEl.hidden = true;
+});
+document.addEventListener("focusin", e => {
+  const el = e.target.closest && e.target.closest("[data-tip]");
+  if (el) { const r = el.getBoundingClientRect(); showTip(el, r.left + 20, r.bottom - 10); } else tipEl.hidden = true;
+});
+document.addEventListener("scroll", () => { tipEl.hidden = true; }, { passive: true });
+
+/* ---------- Events ---------- */
+document.addEventListener("click", e => {
+  const b = e.target.closest("button,a"); if (!b) return;
+  if (b.dataset.win) { cfg.win = b.dataset.win; saveCfg(); render(); }
+  else if (b.dataset.scope) { cfg.scope = b.dataset.scope; saveCfg(); render(); }
+  else if (b.dataset.sort) { const k = b.dataset.sort; sort = sort.key === k ? { key: k, dir: -sort.dir } : { key: k, dir: k === "name" || k === "group" ? 1 : -1 }; render(); focusSel('[data-sort="' + k + '"]'); }
+  else if (b.dataset.exp) { const k = b.dataset.exp; expanded.has(k) ? expanded.delete(k) : expanded.add(k); render(); focusSel('[data-exp="' + k + '"]'); }
+  else if (b.dataset.act === "expand") { if (expanded.size) expanded.clear(); else C.SECTORS.forEach(s => s.subs.length && expanded.add(s.sym)); render(); focusSel('[data-act="expand"]'); }
+  else if (b.dataset.act === "refresh" || b.id === "refresh") refresh();
+  else if (b.dataset.act === "settings" || b.id === "side-settings" || b.id === "tb-settings") openSettings();
+});
+function focusSel(sel) { const el = document.querySelector(sel); if (el) el.focus(); }
+
+// Workspace menus: arrow keys, Home and End, Esc returns focus, outside click closes.
+function initMenu(btnId, menuId) {
+  const btn = $(btnId), menu = $(menuId), items = () => [...menu.querySelectorAll(".menu-item")];
+  const close = (focus) => { menu.hidden = true; btn.setAttribute("aria-expanded", "false"); if (focus) btn.focus(); };
+  const open = () => { menu.hidden = false; btn.setAttribute("aria-expanded", "true"); items()[0].focus(); };
+  btn.addEventListener("click", () => menu.hidden ? open() : close(false));
+  menu.addEventListener("keydown", e => {
+    const list = items(), i = list.indexOf(document.activeElement);
+    if (e.key === "ArrowDown") { e.preventDefault(); list[(i + 1) % list.length].focus(); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); list[(i - 1 + list.length) % list.length].focus(); }
+    else if (e.key === "Home") { e.preventDefault(); list[0].focus(); }
+    else if (e.key === "End") { e.preventDefault(); list[list.length - 1].focus(); }
+    else if (e.key === "Escape") close(true);
+  });
+  btn.addEventListener("keydown", e => { if (e.key === "ArrowDown") { e.preventDefault(); open(); } });
+  document.addEventListener("click", e => { if (!menu.hidden && !menu.contains(e.target) && !btn.contains(e.target)) close(false); });
+}
+initMenu("ws-btn", "ws-menu"); initMenu("ws-btn-m", "ws-menu-m");
+
+// Scroll-spy for the sidebar
+const spy = new IntersectionObserver(entries => {
+  for (const en of entries) if (en.isIntersecting) {
+    document.querySelectorAll(".side-item[data-sec]").forEach(a => { const on = a.dataset.sec === en.target.id; a.classList.toggle("active", on); on ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current"); });
+  }
+}, { rootMargin: "-80px 0px -60% 0px" });
+function watchSections() { spy.disconnect(); ["overview", "groups", "netflow", "heat", "table", "method"].forEach(id => { const el = $(id); if (el) spy.observe(el); }); }
+new MutationObserver(watchSections).observe($("views"), { childList: true });
+document.querySelectorAll(".side-item[data-sec]").forEach(a => a.addEventListener("click", e => { const el = $(a.dataset.sec); if (el) { e.preventDefault(); el.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); el.focus({ preventScroll: true }); } }));
+
+/* ---------- Settings ---------- */
+const dlg = $("dlg");
+function openSettings() {
+  $("f-mode").value = cfg.mode; $("f-url").value = cfg.proxyUrl; $("f-err").textContent = "";
+  const tw = tradingWorker();
+  $("f-url-help").textContent = tw ? "Leave blank to use the Worker saved in Trading: " + tw : "No Worker found in Trading's settings. Paste your Yahoo Worker URL (the one from Trading/Worker).";
+  const n = snap ? Object.keys(snap.series).length : 0;
+  $("f-cache").textContent = snap ? n + " ETFs saved " + sgt(snap.ts) : "none";
+  dlg.showModal();
+}
+$("f-cancel").addEventListener("click", () => dlg.close());
+$("f-clear").addEventListener("click", () => {
+  try { localStorage.removeItem(SNAP_KEY); } catch {}
+  snap = null; $("f-cache").textContent = "none, refresh to load again"; render();
+});
+$("dlg-form").addEventListener("submit", e => {
+  const mode = $("f-mode").value, url = $("f-url").value.trim();
+  if (url && !validUrl(url)) { e.preventDefault(); $("f-err").textContent = "Enter a full https:// address."; $("f-url").focus(); return; }
+  if (mode === "worker" && !url && !tradingWorker()) { e.preventDefault(); $("f-err").textContent = "Worker mode needs a Worker URL."; $("f-url").focus(); return; }
+  const changed = mode !== cfg.mode || url !== cfg.proxyUrl;
+  cfg.mode = mode; cfg.proxyUrl = url; saveCfg(); lastError = "";
+  if (changed) setTimeout(refresh, 0); else render();
+});
+
+/* ---------- Boot ---------- */
+// Refresh when the window comes back after 10 minutes away, so a Dock app left open stays current.
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && (!snap || Date.now() - snap.ts > 600000)) refresh(); });
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+render();
+refresh();
+</script>
+</body>
+</html>
