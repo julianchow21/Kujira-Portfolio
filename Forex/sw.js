@@ -1,5 +1,5 @@
 /* Offline app shell. Bump CACHE on every ship so clients pull the new build. */
-const CACHE = 'kjr-forex-v0.17';
+const CACHE = 'kjr-forex-v0.18';
 const CACHE_PREFIX = 'kjr-forex-';
 const SHELL = ['./', './index.html', './welcome.html', './pricing.html', './terms.html', './privacy.html', './refunds.html', './icon.svg', './manifest.webmanifest', './config.js?v=1.0', './public-config.js?v=0.16', './lib/theme-init.js?v=1.0', './lib/kjr-format.js?v=1.2', './lib/kjr-calendar.js?v=1.0', './lib/auth-client.js?v=1.0', './lib/public.js?v=0.16', './lib/public.css?v=0.16'];
 // Shared files outside Forex/, stored on first use only (best effort), so a missing file can never fail the install above.

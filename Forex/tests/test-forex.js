@@ -710,10 +710,10 @@ test('375px mobile rules shrink the topbar without removing app links or theme, 
   for (const id of ['ws-menu', 'ws-menu-m']) {
     const block = new RegExp('id="' + id + '" role="menu"[^>]*>([\\s\\S]*?)</div>').exec(indexSrc);
     assert.ok(block, id + ' menu exists');
-    const links = [...block[1].matchAll(/<a class="menu-item" role="menuitem" tabindex="-1" href="([^"]+)"([^>]*)>\s*(Trading|Forex|Portfolio)/g)];
-    assert.deepStrictEqual(links.map((l) => l[3]), ['Trading', 'Forex', 'Portfolio'], id + ' order');
-    assert.deepStrictEqual(links.map((l) => l[1]), ['../Trading/', './', '../Portfolio/'], id + ' hrefs');
-    assert.deepStrictEqual(links.map((l) => /aria-current="page"/.test(l[2])), [false, true, false], id + ' current app');
+    const links = [...block[1].matchAll(/<a class="menu-item" role="menuitem" tabindex="-1" href="([^"]+)"([^>]*)>\s*(Trading|Forex|Portfolio|Sectors)/g)];
+    assert.deepStrictEqual(links.map((l) => l[3]), ['Trading', 'Forex', 'Portfolio', 'Sectors'], id + ' order');
+    assert.deepStrictEqual(links.map((l) => l[1]), ['../Trading/', './', '../Portfolio/', '../Sectors/'], id + ' hrefs');
+    assert.deepStrictEqual(links.map((l) => /aria-current="page"/.test(l[2])), [false, true, false, false], id + ' current app');
   }
   for (const id of ['ws-btn', 'ws-btn-m']) assert.match(indexSrc, new RegExp('id="' + id + '"[^>]*aria-haspopup="menu" aria-expanded="false"'));
   assert.match(indexSrc, /id="theme-btn"/);

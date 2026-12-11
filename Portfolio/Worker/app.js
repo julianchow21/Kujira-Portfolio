@@ -11,8 +11,8 @@
 
 // Keep APP_VERSION's major in step with APP_DISPLAY_VERSION: the first stamps
 // backups/diagnostics/_meta, the second is the friendly topbar badge.
-const APP_VERSION = 'v2.90';
-const APP_DISPLAY_VERSION = 'v2.90 (04 Nov)';
+const APP_VERSION = 'v2.91';
+const APP_DISPLAY_VERSION = 'v2.91 (11 Dec)';
 const SCHEMA = 'kujira-portfolio';
 /* Payload schema version. Increment when a breaking field rename or removal
    lands; add the migration fn to _MIGRATIONS in the DB section below. */
@@ -5386,6 +5386,7 @@ async function testPriceFetch(){
 const MORE_SHEET_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none"/></svg>';
 const BOOK_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>';
 const TRADING_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M3 17l6-6 4 4 8-8"/></svg>';
+const SECTORS_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="3" width="5" height="18" rx="1"/><rect x="10" y="3" width="5" height="12" rx="1"/><rect x="17" y="3" width="4" height="8" rx="1"/></svg>';
 const FOREX_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>';
 /* Both theme icons ship in every theme switch, CSS shows the one that offers the other theme (sun in dark, moon in light). */
 const THEME_ICONS = '<span class="ti ti-sun"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg></span>'
@@ -5630,6 +5631,7 @@ function _sheetUtilityRowsHtml(){
     + '<div class="msr-sep" role="separator"></div>'
     + '<a class="btn more-sheet-row" href="../Trading/">' + TRADING_ICON + '<span class="msr-text">Trading</span></a>'
     + '<a class="btn more-sheet-row" href="../Forex/">' + FOREX_ICON + '<span class="msr-text">Forex</span></a>'
+    + '<a class="btn more-sheet-row" href="../Sectors/">' + SECTORS_ICON + '<span class="msr-text">Sectors</span></a>'
     + '<p class="sheet-version">Portfolio ' + kjrEscape(APP_DISPLAY_VERSION) + '</p>';
 }
 

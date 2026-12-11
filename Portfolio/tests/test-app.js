@@ -209,7 +209,7 @@ FUNCTION_TARGETS.forEach(name => {
   else extractedFns[name] = src;
 });
 // Multi-line navigation constants (v2.72), pulled out whole.
-const CONST_BLOCK_TARGETS = ['TABS', 'PHASE_2_TABS', 'NAV_GROUPS', 'MOBILE_GROUPS', 'NAV_COUNT_TABLES', 'ADD_MENU_ITEMS', 'MORE_SHEET_ICON', 'BOOK_ICON', 'TRADING_ICON', 'FOREX_ICON', 'THEME_ICONS', 'WARN_ICON', 'PLAY_ICON', 'GRIP_ICON', 'SHELL_MENUS',
+const CONST_BLOCK_TARGETS = ['TABS', 'PHASE_2_TABS', 'NAV_GROUPS', 'MOBILE_GROUPS', 'NAV_COUNT_TABLES', 'ADD_MENU_ITEMS', 'MORE_SHEET_ICON', 'BOOK_ICON', 'TRADING_ICON', 'FOREX_ICON', 'SECTORS_ICON', 'THEME_ICONS', 'WARN_ICON', 'PLAY_ICON', 'GRIP_ICON', 'SHELL_MENUS',
   'CASH_TYPE_LABEL', 'MORE_MENU_ACTIONS', 'STOCK_SORT_CHIPS', 'STOCK_SORT_VALS', 'STOCK_COL_LABEL', 'STOCK_COLUMNS', 'GICS_SECTOR_OPTIONS'];
 const extractedConstBlocks = {};
 CONST_BLOCK_TARGETS.forEach(name => {
@@ -2903,7 +2903,7 @@ async function runTests(){
     assert.deepStrictEqual(side.filter(e => e.classes.has('active')).map(e => e.attrs['data-tab']), ['projections']);
   });
 
-  test('renderMoreSheet - Assets lists six pages with counts, Money two, More has Explore, Settings, the theme switch, the guide, Trading, Forex and the version', () => {
+  test('renderMoreSheet - Assets lists six pages with counts, Money two, More has Explore, Settings, the theme switch, the guide, Trading, Forex, Sectors and the version', () => {
     const sb = freshSandbox({ stocks:[{}, {}, {}, {}], crypto:[{}], cash:[{}, {}], realestate:[{}], insurance:[{}] });
     const body = fakeEl({});
     const title = fakeEl({});
@@ -2931,7 +2931,7 @@ async function runTests(){
     assert.ok(more.includes('<span class="tt-light">Switch to light theme</span><span class="tt-dark">Switch to dark theme</span>'));
     assert.ok(more.includes('href="https://kujira-journal.pages.dev" target="_blank" rel="noopener noreferrer"'));
     assert.ok(more.includes('<span class="sr-only">(opens in a new tab)</span>'));
-    assert.ok(more.includes('href="../Trading/"') && more.includes('href="../Forex/"'));
+    assert.ok(more.includes('href="../Trading/"') && more.includes('href="../Forex/"') && more.includes('href="../Sectors/"'));
     assert.ok(more.includes('<p class="sheet-version">Portfolio ' + vm.runInContext('APP_DISPLAY_VERSION', sb) + '</p>'));
     assert.strictEqual(themeSynced, 1);
     assert.strictEqual(/\son[a-z]+="/i.test(more), false);
@@ -3144,7 +3144,7 @@ async function runTests(){
     const ws = indexSrc.slice(indexSrc.indexOf('id="ws-btn"'), indexSrc.indexOf('id="side-nav"'));
     assert.ok(ws.includes('aria-haspopup="menu" aria-expanded="false" aria-controls="ws-menu"'));
     assert.ok(ws.includes('role="menu"') && ws.includes('hidden'));
-    assert.deepStrictEqual(Array.from(ws.matchAll(/<a class="menu-item"[^>]*href="([^"]+)"/g)).map(m => m[1]), ['../Trading/', '../Forex/', './']);
+    assert.deepStrictEqual(Array.from(ws.matchAll(/<a class="menu-item"[^>]*href="([^"]+)"/g)).map(m => m[1]), ['../Trading/', '../Forex/', './', '../Sectors/']);
     assert.strictEqual((ws.match(/aria-current="page"/g) || []).length, 1);
     assert.ok(/<a class="menu-item"[^>]*href="\.\/" aria-current="page">Portfolio/.test(ws));
     // + Add
@@ -10212,12 +10212,12 @@ async function runTests(){
     assert.ok(indexSrc.includes('backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}'), '.overlay carries both');
   });
 
-  test('p290 release - this release is v2.90 (04 Nov): the constants, the cache name and the QA runbook line say so (p280 item 3 holds every other place to APP_VERSION)', () => {
+  test('p291 release - this release is v2.91 (11 Dec): the constants, the cache name and the QA runbook line say so (p280 item 3 holds every other place to APP_VERSION)', () => {
     const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
     const sop = fs.readFileSync(path.join(__dirname, '..', 'Docs', 'QA SOP.md'), 'utf8');
-    assert.ok(appSrc.includes("const APP_VERSION = 'v2.90';") && appSrc.includes("const APP_DISPLAY_VERSION = 'v2.90 (04 Nov)';"));
-    assert.ok(sw.includes("const CACHE_NAME = 'kjr-portfolio-v2.90';"));
-    assert.ok(sop.includes('Supersedes `QA SOP v1 (4 Jun)`. Last updated: 04/11/2026 (app v2.90).'));
+    assert.ok(appSrc.includes("const APP_VERSION = 'v2.91';") && appSrc.includes("const APP_DISPLAY_VERSION = 'v2.91 (11 Dec)';"));
+    assert.ok(sw.includes("const CACHE_NAME = 'kjr-portfolio-v2.91';"));
+    assert.ok(sop.includes('Supersedes `QA SOP v1 (4 Jun)`. Last updated: 11/12/2026 (app v2.91).'));
   });
 
   test('p290 Backend card - while NAS_RELEASE_ENABLED is false the intro says NAS sync is held, and the live-NAS wording is only swapped in when the flag is on', () => {

@@ -3,7 +3,7 @@
 How to QA this app after any change, and the mistakes that must never come back.
 Re-run the whole thing whenever a new feature touches money, display, or storage.
 
-Supersedes `QA SOP v1 (4 Jun)`. Last updated: 04/11/2026 (app v2.90).
+Supersedes `QA SOP v1 (4 Jun)`. Last updated: 11/12/2026 (app v2.91).
 
 ---
 
