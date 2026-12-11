@@ -97,13 +97,15 @@ To report a security issue, please open a private security advisory on the GitHu
 
 ## File layout
 
-This repo hosts three apps on one GitHub Pages site, each in its own folder. There is no root redirect (it was removed); navigate to each app's path directly.
+This repo hosts four apps on one GitHub Pages site, each in its own folder. The site root (`index.html`) is a launcher with a card for each app.
 
 | Path | Role |
 |---|---|
 | `Portfolio/` | The Kujira Portfolio app. Top level: `index.html`, `sw.js`, `Docs/`, own CLAUDE.md. Supporting files live in `Worker/`: `app.js`, `kjr-core.js`, `apps-script.gs` (backend for your Code.gs), PWA assets, shared `whale-icon.png`. |
 | `Trading/` | Kujira Trading, a separate SPA for MU day-trade tracking. Own CLAUDE.md and docs. |
 | `Forex/` | Kujira Forex, the forex trading-journal app. Own CLAUDE.md and docs. |
+| `Sectors/` | Kujira Sectors, a daily board of where money is moving across US stock market sectors. Own CLAUDE.md. |
+| `index.html`, `tests/check-launcher.js` | The root launcher and the check that keeps its cards in step with the app folders. |
 | `README.md`, `PRIVACY.md`, `SECURITY.md` | Repo-level docs at root. |
 | `PRIVACY.md` | Privacy notice. |
 | `SECURITY.md` | Threat model and security policy. |

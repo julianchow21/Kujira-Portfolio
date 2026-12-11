@@ -1,6 +1,6 @@
 # Portfolio monorepo
 
-Monorepo of 4 static SPAs hosted on GitHub Pages. No framework, no bundler, no build step. Open any `.html` directly or serve from repo root.
+Monorepo of 4 static SPAs hosted on GitHub Pages. No framework, no bundler, no build step. Open any `.html` directly or serve from repo root. The site root `index.html` is a static launcher (Launcher v1.x, no script) with one card per app. Adding an app means adding its card, `tests/check-launcher.js` (in `npm test`) fails otherwise.
 
 > Master rules also apply from `~/.assistant-control/AGENTS.md` (Julian's identity, formatting, workflow, skills, GitHub push, file naming, files and hygiene, version badge, UI quality standard). That file loads separately and is not duplicated here. This file covers repo-specific architecture, commands, constraints, and gotchas no agent could infer from filenames alone.
 

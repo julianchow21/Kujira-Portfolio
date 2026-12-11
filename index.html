@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- Root launcher: static links to the four apps, no scripts, no data. tests/check-launcher.js keeps the cards in step with the app folders. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self'">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="icon" href="Portfolio/Worker/whale-icon.png">
+<link rel="apple-touch-icon" href="Portfolio/Worker/whale-icon.png">
+<title>Kujira</title>
+<style>
+:root{
+  --bg:#0f0f0f;--bg2:#161616;--bg3:#1e1e1e;--border2:#333;
+  --text:#e8e8e8;--text2:#a3a3a3;--text3:#8a8a8a;
+  --accent:#2dd4bf;--accent-soft:#0d2420;--blue:#29B6F6;--radius:8px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{color-scheme:dark}
+body{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:32px 20px;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:14px;line-height:20px;-webkit-font-smoothing:antialiased}
+.brand{display:flex;align-items:center;gap:12px}
+.brand img{width:48px;height:48px;border-radius:13px;background:var(--accent-soft);padding:4px}
+h1{font-size:24px;line-height:28px;font-weight:700}
+.brand p{font-size:13px;color:var(--text2)}
+.grid{list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:100%;max-width:520px}
+.card{display:flex;gap:12px;align-items:flex-start;height:100%;padding:14px;border:1px solid var(--border2);border-radius:var(--radius);background:var(--bg2);color:inherit;text-decoration:none;transition:border-color .15s,background .15s}
+@media (hover:hover){.card:hover{border-color:var(--accent);background:var(--bg3)}}
+.card:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.card svg{width:22px;height:22px;flex:none;margin-top:1px;color:var(--accent)}
+.card b{display:block;font-size:15px;line-height:20px}
+.card span{display:block;margin-top:2px;font-size:13px;line-height:18px;color:var(--text2)}
+.hint{max-width:520px;text-align:center;font-size:12px;line-height:16px;color:var(--text3)}
+.ver{font-size:11px;color:var(--text3)}
+@media (max-width:520px){.grid{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){.card{transition:none}}
+</style>
+</head>
+<body>
+<header class="brand">
+  <img src="Portfolio/Worker/whale-icon.png" alt="" width="48" height="48">
+  <div><h1>Kujira</h1><p>Pick an app</p></div>
+</header>
+<nav aria-label="Kujira apps">
+  <ul class="grid">
+    <li><a class="card" href="Trading/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M3 17l6-6 4 4 8-8"/></svg><div><b>Trading</b><span>Day-trading chart, key levels and alerts</span></div></a></li>
+    <li><a class="card" href="Forex/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><div><b>Forex</b><span>Forex trade journal and reports</span></div></a></li>
+    <li><a class="card" href="Portfolio/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M21.2 15.9A10 10 0 1 1 8 2.8"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg><div><b>Portfolio</b><span>Net worth, CPF and FIRE projections</span></div></a></li>
+    <li><a class="card" href="Sectors/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="3" width="5" height="18" rx="1"/><rect x="10" y="3" width="5" height="12" rx="1"/><rect x="17" y="3" width="4" height="8" rx="1"/></svg><div><b>Sectors</b><span>Where money is moving across US sectors</span></div></a></li>
+  </ul>
+</nav>
+<p class="hint">Add any app to your Dock from Safari: open it, then File, Add to Dock.</p>
+<p class="ver">Launcher v1.0 (11 Dec)</p>
+</body>
+</html>
